@@ -18,11 +18,15 @@ spring:
       ddl-auto: validate
   ai:
     model:
-      chat: none
+      chat: google-genai
       embedding:
         text: google-genai
     google:
       genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          model: gemini-3.5-flash-lite
+          max-output-tokens: 1024
         embedding:
           api-key: ${GEMINI_API_KEY}
           text:
@@ -40,3 +44,5 @@ app:
     salt: ${DATA_SALT}
   connectors:
     allowed-targets: localhost:5434
+  rag:
+    min-similarity: 0.55
