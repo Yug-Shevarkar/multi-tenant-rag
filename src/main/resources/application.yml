@@ -5,8 +5,13 @@ spring:
     import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:5433/ragdb
-    username: rag
+    username: rag_app
+    password: ${APP_DB_PASSWORD}
+  flyway:
+    user: rag
     password: ${DB_PASSWORD}
+    placeholders:
+      app_password: ${APP_DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
