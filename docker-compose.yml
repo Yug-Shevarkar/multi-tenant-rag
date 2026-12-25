@@ -14,5 +14,16 @@ services:
       interval: 5s
       retries: 10
 
+  legacy-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: legacy
+      POSTGRES_USER: legacy_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ./sample-data/tickets.sql:/docker-entrypoint-initdb.d/tickets.sql:ro
+
 volumes:
   pgdata:

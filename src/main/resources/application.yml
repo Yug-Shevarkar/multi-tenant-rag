@@ -23,3 +23,8 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expiry-minutes: 60
+  crypto:
+    key: ${DATA_KEY}
+    salt: ${DATA_SALT}
+  connectors:
+    allowed-targets: localhost:5434
