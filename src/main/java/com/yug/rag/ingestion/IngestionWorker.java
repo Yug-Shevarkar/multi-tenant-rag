@@ -3,6 +3,7 @@ package com.yug.rag.ingestion;
 import com.yug.rag.connector.Connector;
 import com.yug.rag.connector.SourceRecord;
 import com.yug.rag.datasource.SourceConfig;
+import com.yug.rag.search.Embedder;
 import com.yug.rag.tenant.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,10 +29,12 @@ public class IngestionWorker {
 
     private final IngestionStore store;
     private final JsonMapper json;
+    private final Embedder embedder;
 
-    public IngestionWorker(IngestionStore store, JsonMapper json) {
+    public IngestionWorker(IngestionStore store, JsonMapper json, Embedder embedder) {
         this.store = store;
         this.json = json;
+        this.embedder = embedder;
     }
 
     @Async
@@ -62,6 +65,10 @@ public class IngestionWorker {
                 .filter(field -> field.getValue() != null)
                 .map(field -> field.getKey() + ": " + TextCleaner.clean(field.getValue().toString()))
                 .collect(Collectors.joining("\n"));
+        String hash = sha256(text);
+        if (!store.needsIndexing(source.getId(), record.id(), hash)) {
+            return false;
+        }
         List<String> chunks = Chunker.split(text);
         List<String> metadata = new ArrayList<>();
         for (int i = 0; i < chunks.size(); i++) {
@@ -69,7 +76,8 @@ public class IngestionWorker {
                     "sourceName", source.getName(), "sourceType", source.getType(),
                     "origin", origin, "recordId", record.id(), "chunk", i)));
         }
-        return store.saveDocument(source.getId(), record.id(), sha256(text), chunks, metadata);
+        store.saveDocument(source.getId(), record.id(), hash, chunks, metadata, embedder.documents(chunks));
+        return true;
     }
 
     private static String sha256(String text) {
