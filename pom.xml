@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<argLine>-Duser.timezone=UTC</argLine>
 		<spring-ai.version>2.1.1</spring-ai.version>
 	</properties>
 	<dependencies>
