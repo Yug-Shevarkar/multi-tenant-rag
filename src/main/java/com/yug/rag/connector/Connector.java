@@ -10,4 +10,8 @@ public interface Connector {
     List<String> schema();
 
     List<SourceRecord> fetch(Instant since);
+
+    default String origin() {
+        return "database";
+    }
 }

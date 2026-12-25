@@ -2,6 +2,7 @@ package com.yug.rag.datasource;
 
 import com.yug.rag.connector.Connector;
 import com.yug.rag.connector.SourceRecord;
+import com.yug.rag.connector.file.FileSettings;
 import com.yug.rag.connector.jdbc.JdbcSettings;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +24,9 @@ import java.util.UUID;
 public class DataSourceController {
 
     public record CreateRequest(@NotBlank @Size(max = 100) String name, @NotNull @Valid JdbcSettings settings) {
+    }
+
+    public record FileRequest(@NotBlank @Size(max = 100) String name, @NotNull @Valid FileSettings settings) {
     }
 
     // never return the config, it holds the password
@@ -41,6 +46,18 @@ public class DataSourceController {
     @ResponseStatus(HttpStatus.CREATED)
     public SourceView create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateRequest request) {
         return SourceView.of(service.register(tenant(jwt), request.name(), request.settings()));
+    }
+
+    @PostMapping("/upload")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, String> upload(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file) {
+        return Map.of("fileName", service.upload(tenant(jwt), file));
+    }
+
+    @PostMapping("/files")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SourceView createFile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FileRequest request) {
+        return SourceView.of(service.registerFile(tenant(jwt), request.name(), request.settings()));
     }
 
     @GetMapping
