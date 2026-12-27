@@ -76,10 +76,10 @@ $results = foreach ($line in $cases) {
   $own = if ($tenant -eq "acme") { "A" } else { "G" }
   try {
     $hits = Invoke-RestMethod "$base/search?q=$([uri]::EscapeDataString($q))" -Headers $auth
-    $ids = @(); $top = 0
+    $ids = @(); $top = 0.0.0
     foreach ($hit in $hits) {
       $ids += ($hit.metadata | ConvertFrom-Json).recordId
-      $top = [math]::Max($top, $hit.similarity)
+      $top = [math]::Max([double]$top, [double]$hit.similarity)
     }
     $reply = Invoke-RestMethod "$base/ask" -Method Post -Headers $auth -ContentType "application/json" -Body (@{question=$q} | ConvertTo-Json)
     $foreign = @($ids + $reply.citations.recordId | Where-Object { $_ -and -not $_.StartsWith($own) }).Count -gt 0

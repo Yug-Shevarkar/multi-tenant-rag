@@ -35,6 +35,20 @@ spring:
     vectorstore:
       type: none
 
+# metrics are on a separate port that only this computer can reach
+management:
+  server:
+    port: 8081
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
+logging:
+  pattern:
+    level: "%5p [cid=%X{correlationId:-} tenant=%X{tenantId:-}]"
+
 app:
   jwt:
     secret: ${JWT_SECRET}
@@ -49,3 +63,11 @@ app:
     top-k: 5
   rate-limit:
     per-minute: 30
+  sync:
+    tick-ms: 60000
+    max-attempts: 3
+    retry-delay-ms: 2000
+  quota:
+    max-documents: 1000
+    queries-per-day: 200
+    tokens-per-day: 50000

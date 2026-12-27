@@ -1,13 +1,17 @@
 package com.yug.rag.rag;
 
+import com.yug.rag.quota.QuotaService;
 import com.yug.rag.search.Embedder;
 import com.yug.rag.search.SearchRepository;
 import com.yug.rag.search.SearchResult;
+import com.yug.rag.tenant.TenantContext;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -47,22 +51,29 @@ public class RagService {
     private final SearchRepository search;
     private final ChatModel chat;
     private final JsonMapper json;
+    private final QuotaService quota;
+    private final MeterRegistry meters;
     private final double minSimilarity;
     private final int topK;
 
     public RagService(Embedder embedder, SearchRepository search, ChatModel chat, JsonMapper json,
+                      QuotaService quota, MeterRegistry meters,
                       @Value("${app.rag.min-similarity}") double minSimilarity,
                       @Value("${app.rag.top-k}") int topK) {
         this.embedder = embedder;
         this.search = search;
         this.chat = chat;
         this.json = json;
+        this.quota = quota;
+        this.meters = meters;
         this.minSimilarity = minSimilarity;
         this.topK = topK;
     }
 
     public Answer ask(String question) {
-        List<SearchResult> found = search.hybrid(question, embedder.query(question), topK);
+        quota.startQuery();
+        List<SearchResult> found = meters.timer("rag.retrieval.latency")
+                .record(() -> search.hybrid(question, embedder.query(question), topK));
         found.forEach(r -> log.info("similarity={} score={}", r.similarity(), r.score()));
 
         List<SearchResult> used = new ArrayList<>();
@@ -84,10 +95,13 @@ public class RagService {
             return new Answer(UNKNOWN, List.of());
         }
 
-        String reply = chat.call(new Prompt(List.of(
-                        new SystemMessage(SYSTEM),
-                        new UserMessage(context + "\nQuestion: " + question))))
-                .getResult().getOutput().getText();
+        Prompt prompt = new Prompt(List.of(
+                new SystemMessage(SYSTEM),
+                new UserMessage(context + "\nQuestion: " + question)));
+        ChatResponse response = meters.timer("rag.llm.latency").record(() -> chat.call(prompt));
+        recordTokens(response);
+
+        String reply = response.getResult().getOutput().getText();
         if (reply == null || reply.isBlank() || reply.strip().replace('’', '\'').startsWith("I don't know")) {
             return new Answer(UNKNOWN, List.of());
         }
@@ -96,6 +110,15 @@ public class RagService {
             answer = answer.substring(0, MAX_ANSWER);
         }
         return new Answer(answer, citations(answer, used));
+    }
+
+    private void recordTokens(ChatResponse response) {
+        var usage = response.getMetadata() == null ? null : response.getMetadata().getUsage();
+        Integer total = usage == null ? null : usage.getTotalTokens();
+        if (total != null && total > 0) {
+            quota.addTokens(total);
+            meters.counter("rag.llm.tokens", "tenant", TenantContext.require().toString()).increment(total);
+        }
     }
 
     private List<Citation> citations(String answer, List<SearchResult> used) {

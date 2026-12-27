@@ -1,5 +1,7 @@
 package com.yug.rag.tenant;
 
+import org.slf4j.MDC;
+
 import java.util.UUID;
 
 public final class TenantContext {
@@ -11,6 +13,7 @@ public final class TenantContext {
 
     public static void set(UUID tenantId) {
         CURRENT.set(tenantId);
+        MDC.put("tenantId", tenantId.toString());
     }
 
     public static UUID require() {
@@ -23,5 +26,6 @@ public final class TenantContext {
 
     public static void clear() {
         CURRENT.remove();
+        MDC.remove("tenantId");
     }
 }
