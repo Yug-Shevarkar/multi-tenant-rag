@@ -59,7 +59,7 @@ class IngestionFlowTest {
     void jdbcSourceIngestsAndJobIsPrivate() throws Exception {
         String owner = token();
         String source = create(owner, "/api/data-sources", """
-                {"name":"tickets","settings":{"url":"jdbc:postgresql://localhost:5434/legacy",
+                {"name":"tickets","settings":{"url":"jdbc:postgresql://localhost:15434/legacy",
                  "username":"legacy_reader","password":"reader123",
                  "query":"SELECT id, subject, resolution, updated_at FROM tickets",
                  "idColumn":"id","updatedAtColumn":"updated_at"}}

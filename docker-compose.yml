@@ -24,6 +24,29 @@ services:
       - "127.0.0.1:5434:5432"
     volumes:
       - ./sample-data/tickets.sql:/docker-entrypoint-initdb.d/tickets.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U legacy_admin -d legacy"]
+      interval: 5s
+      retries: 10
+
+  # starts only with: docker compose --profile demo up
+  app:
+    build: .
+    profiles: [demo]
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ragdb
+      APP_CONNECTORS_ALLOWED_TARGETS: legacy-db:5432
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - uploads:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      legacy-db:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  uploads:
