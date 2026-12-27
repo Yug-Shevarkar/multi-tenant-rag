@@ -48,18 +48,21 @@ public class RagService {
     private final ChatModel chat;
     private final JsonMapper json;
     private final double minSimilarity;
+    private final int topK;
 
     public RagService(Embedder embedder, SearchRepository search, ChatModel chat, JsonMapper json,
-                      @Value("${app.rag.min-similarity}") double minSimilarity) {
+                      @Value("${app.rag.min-similarity}") double minSimilarity,
+                      @Value("${app.rag.top-k}") int topK) {
         this.embedder = embedder;
         this.search = search;
         this.chat = chat;
         this.json = json;
         this.minSimilarity = minSimilarity;
+        this.topK = topK;
     }
 
     public Answer ask(String question) {
-        List<SearchResult> found = search.hybrid(question, embedder.query(question), 5);
+        List<SearchResult> found = search.hybrid(question, embedder.query(question), topK);
         found.forEach(r -> log.info("similarity={} score={}", r.similarity(), r.score()));
 
         List<SearchResult> used = new ArrayList<>();

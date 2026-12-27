@@ -46,3 +46,6 @@ app:
     allowed-targets: localhost:5434
   rag:
     min-similarity: 0.55
+    top-k: 5
+  rate-limit:
+    per-minute: 30
