@@ -83,10 +83,11 @@ This is a small, easy sample set, not a measure of real-world accuracy.
 ## Tests
 `./mvnw test` needs Docker. It uses throwaway databases and a fake AI model.
 
-## Limitations and future work
-- Not production ready
-- Records deleted at the source are not removed
-- PII masking and prompt-injection filtering use simple patterns
-- Rate limit and sync lock are in memory (single instance only)
-- Embedding tokens are not counted in quotas
-- Future: more connectors, CDC, SSO, per-tenant keys, reranking, admin UI
+## Use cases
+
+- **Legacy data search:** ask questions in plain English about records held in an old database or in CSV and fixed-width exports.
+- **SaaS knowledge assistant:** serve many client companies from one application while each sees only its own data.
+- **Customer support:** find answers in past records, with citations to check them against the source.
+- **Internal help desk:** let staff query policies and manuals without knowing where each file is.
+- **Privacy-aware AI search:** mask personal data before it is sent to the embedding model.
+
